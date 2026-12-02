@@ -1,0 +1,36 @@
+---
+title: "C4 · Контекст системы выбора категории (уровень 1)"
+config:
+  theme: base
+  htmlLabels: false
+  fontFamily: "Arial, sans-serif"
+  themeCSS: ".edgeLabel .background { fill: #ffffff !important; opacity: 1 !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    textColor: "#14253b"
+    lineColor: "#455872"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+    nodeSpacing: 32
+    rankSpacing: 68
+---
+flowchart LR
+    accTitle: C4 Context системы выбора категории
+    accDescr: Продавец использует систему выбора категории. Система получает действующие категории спортивных карточек из дерева категорий eBay.
+
+    Seller["Продавец eBay US<br/>[Человек]<br/>Готовит объявление о спортивных карточках"]
+    System["Система выбора категории<br/>[Программная система]<br/>Предлагает категорию и сохраняет выбор в черновике"]
+    Taxonomy["Дерево категорий eBay<br/>[Внешняя программная система]<br/>Хранит иерархию категорий площадки"]
+
+    Seller -->|Вводит заголовок<br/>и сохраняет выбор| System
+    System -->|Показывает подсказку или дерево<br/>и сообщает о сохранении| Seller
+    System -->|Запрашивает ветку<br/>Sports Trading Cards| Taxonomy
+    Taxonomy -->|Возвращает иерархию<br/>и ID действующих категорий| System
+
+    classDef person fill:#18334d,stroke:#18334d,color:#ffffff
+    classDef focus fill:#e7f6f1,stroke:#187463,stroke-width:2px,color:#14253b
+    classDef external fill:#ecf0f7,stroke:#8394ab,color:#14253b
+    class Seller person
+    class System focus
+    class Taxonomy external

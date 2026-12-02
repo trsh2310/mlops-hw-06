@@ -1,0 +1,65 @@
+---
+title: "BPMN · Выбор категории спортивных карточек в черновике eBay US"
+config:
+  theme: base
+  htmlLabels: false
+  fontFamily: "Arial, sans-serif"
+  themeCSS: ".edgeLabel text { paint-order: stroke; stroke: #f3f6fa; stroke-width: 5px; stroke-linejoin: round; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    textColor: "#14253b"
+    lineColor: "#455872"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+    nodeSpacing: 30
+    rankSpacing: 38
+    titleTopMargin: 68
+---
+swimlane-beta TB
+    accTitle: Выбор категории спортивных карточек в черновике eBay US
+    accDescr: Продавец вводит заголовок. Редактор вызывает модель и показывает подходящую подсказку либо открывает ручной выбор. Выбранная категория и сигнал обучения сохраняются.
+
+    subgraph Seller["Продавец"]
+        Start((" "))
+        Enter("Ввести заголовок и<br/>запросить категорию")
+        Merge{"×"}
+        Choose("Указать итоговую<br/>категорию")
+        Finish((" "))
+    end
+
+    subgraph Draft["Редактор черновиков"]
+        Request("Запросить подсказку<br/>по заголовку")
+        Gate{"×"}
+        Manual("Открыть дерево<br/>для ручного выбора")
+        Save("Сохранить категорию<br/>и записать сигнал обучения")
+        Signal[("Исходы выбора для обучения<br/>Заголовок и итоговый ID")]
+    end
+
+    subgraph ML["Сервис подсказки категории"]
+        Score("Вычислить категорию<br/>и вернуть ответ модели")
+    end
+
+    Start -->|Открыт черновик<br/>без категории| Enter
+    Enter --> Request --> Score -->|Категория и оценка<br/>или ошибка| Gate
+    Gate -->|Оценка ≥ 0,85<br/>Показана подсказка| Merge
+    Gate -->|Таймаут, ошибка<br/>или оценка &lt; 0,85| Manual --> Merge
+    Merge --> Choose --> Save
+    Save -->|Категория сохранена| Finish
+    Save -.-> Signal
+
+    classDef task fill:#ffffff,stroke:#455872,stroke-width:1.4px,color:#14253b
+    classDef model fill:#e7f6f1,stroke:#187463,stroke-width:1.8px,color:#14253b
+    classDef event fill:#ffffff,stroke:#14253b,stroke-width:1.5px
+    classDef endEvent fill:#ffffff,stroke:#14253b,stroke-width:4px
+    classDef gateway fill:#fcf3df,stroke:#986b12,stroke-width:1.4px,color:#14253b
+    classDef data fill:#ecf0f7,stroke:#455872,stroke-width:1.4px,color:#14253b
+    class Enter,Choose,Request,Manual,Save task
+    class Score model
+    class Start event
+    class Finish endEvent
+    class Gate,Merge gateway
+    class Signal data
+    style Seller fill:#f3f6fa,stroke:#a8b8cb
+    style Draft fill:#f3f6fa,stroke:#a8b8cb
+    style ML fill:#f3f6fa,stroke:#a8b8cb

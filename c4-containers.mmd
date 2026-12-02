@@ -1,0 +1,55 @@
+---
+title: "C4 · Контейнеры системы выбора категории (уровень 2)"
+config:
+  theme: base
+  htmlLabels: false
+  fontFamily: "Arial, sans-serif"
+  themeCSS: ".edgeLabel .background { fill: #ffffff !important; opacity: 1 !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    textColor: "#14253b"
+    lineColor: "#455872"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+    nodeSpacing: 48
+    rankSpacing: 60
+---
+flowchart TB
+    accTitle: C4 Containers системы выбора категории
+    accDescr: Редактор черновиков вызывает сервис подсказки и сохраняет итоговый выбор. Задание обучения использует исходы выбора и публикует модель в реестре. Сервис подсказки читает оттуда активную версию.
+
+    Seller["Продавец eBay US<br/>[Человек]<br/>Готовит объявление о спортивных карточках"]
+    Taxonomy["Дерево категорий eBay<br/>[Внешняя программная система]<br/>Хранит иерархию категорий площадки"]
+
+    subgraph System["Система выбора категории"]
+        Draft["Редактор черновиков<br/>[Контейнер · FastAPI, Jinja2]<br/>Показывает форму, проверяет порог,<br/>сохраняет выбор продавца"]
+        Model["Сервис подсказки категории<br/>[Контейнер · FastAPI, scikit-learn]<br/>По заголовку выбирает категорию<br/>среди действующих листьев"]
+        Store[("Хранилище черновиков и выборов<br/>[Контейнер · PostgreSQL]<br/>Хранит сохранённые категории<br/>и сигналы для обучения")]
+        Train["Задание обучения<br/>[Контейнер · Python, scikit-learn]<br/>Обучает, проверяет и публикует<br/>новую версию модели"]
+        Registry[("Реестр моделей<br/>[Контейнер · S3]<br/>Хранит артефакты и указатель<br/>на активную версию")]
+
+        Draft -->|Передаёт заголовок<br/>и ID листьев · HTTPS| Model
+        Model -->|Возвращает ID категории, оценку<br/>и версию или ошибку · HTTPS| Draft
+        Draft -->|Записывает категорию и исход<br/>в одной транзакции · SQL| Store
+        Store -->|Отдаёт заголовки и сохранённые<br/>категории · SQL| Train
+        Train -->|Публикует артефакт<br/>и active.json · S3 API| Registry
+        Model -->|Читает активную версию<br/>и артефакт · S3 API| Registry
+    end
+
+    Seller -->|Передаёт заголовок и выбор · HTTPS| Draft
+    Draft -->|Показывает форму и результат · HTTPS| Seller
+    Draft -->|Запрашивает ветку<br/>Sports Trading Cards · HTTPS| Taxonomy
+    Taxonomy -->|Отдаёт дерево и ID<br/>действующих листьев · HTTPS| Draft
+
+    classDef person fill:#18334d,stroke:#18334d,color:#ffffff
+    classDef model fill:#e7f6f1,stroke:#187463,stroke-width:2px,color:#14253b
+    classDef app fill:#edf3fa,stroke:#5d7898,color:#14253b
+    classDef storage fill:#f0ebf9,stroke:#79629b,color:#14253b
+    classDef external fill:#ecf0f7,stroke:#8394ab,color:#14253b
+    class Seller person
+    class Taxonomy external
+    class Draft,Train app
+    class Model model
+    class Store,Registry storage
+    style System fill:#fff,stroke:#8394ab,stroke-width:1.5px

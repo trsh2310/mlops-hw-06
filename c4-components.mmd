@@ -1,0 +1,36 @@
+---
+title: "C4 · Компоненты сервиса подсказки категории (уровень 3)"
+config:
+  theme: base
+  htmlLabels: false
+  fontFamily: "Arial, sans-serif"
+  themeCSS: ".edgeLabel .background { fill: #ffffff !important; opacity: 1 !important; }"
+  themeVariables:
+    fontFamily: "Arial, sans-serif"
+    textColor: "#14253b"
+    lineColor: "#455872"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: linear
+    nodeSpacing: 34
+    rankSpacing: 54
+---
+flowchart TB
+    accTitle: C4 Components сервиса подсказки категории
+    accDescr: HTTP-обработчик принимает заголовок и допустимые категории. Загрузчик выбирает активную версию из реестра, подготовка признаков векторизует заголовок, классификатор возвращает ответ обработчику.
+
+    subgraph Model["Сервис подсказки категории · FastAPI, scikit-learn"]
+        API["HTTP-обработчик<br/>[Компонент · FastAPI]<br/>Принимает запрос из Редактора черновиков.<br/>Возвращает ответ для шлюза BPMN."]
+        Load["Загрузчик версии<br/>[Компонент · Python, S3 SDK]<br/>Читает active.json и загружает<br/>соответствующий артефакт из Реестра моделей."]
+        Features["Подготовка признаков<br/>[Компонент · scikit-learn]<br/>Превращает заголовок в TF-IDF-вектор<br/>с помощью словаря активной версии."]
+        Classifier["Классификатор<br/>[Компонент · scikit-learn]<br/>Считает оценки и выбирает<br/>действующую категорию с максимумом."]
+
+        API -->|Передаёт заголовок и ID листьев| Load
+        Load -->|Передаёт запрос, версию и пайплайн| Features
+        Features -->|Передаёт вектор, ID листьев,<br/>версию и классификатор| Classifier
+        Classifier -->|Возвращает ID категории,<br/>оценку и версию| API
+    end
+
+    classDef component fill:#e7f6f1,stroke:#187463,color:#14253b
+    class API,Load,Features,Classifier component
+    style Model fill:#fff,stroke:#8394ab,stroke-width:1.5px
